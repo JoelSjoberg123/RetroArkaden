@@ -337,9 +337,15 @@ uint8_t GenerateNextTetrimino()
 
 void PrintScreenWithFallingTetrimino()
 {
-  //Add falling tetrimino to image.
+  for(int i = 0; i < rowLenIn8 * colLen; i++)
+  {
+    img[i] |= imgOnlyFalling[i];
+  }
   PrintScreen();
-  //Remove falling tetrimino from image.
+  for(int i = 0; i < rowLenIn8 * colLen; i++)
+  {
+    img[i] ^= imgOnlyFalling[i];//^ is xor.
+  }
 }
 
 void PrintScreen()
@@ -365,9 +371,17 @@ void PrintRow(uint8_t row)
 
 void ShiftInOneRow(uint8_t row)
 {
-  //E.g: row = 0, start bit 0. row = 1, start bit 16(16 on first row, from 0 to 15).
+  //E.g: row = 0, start byte 0. row = 1, start byte 2(2 bytes on first row, 0 and 1).
 
   int startByte = row * rowLenIn8;
+  //The uint8_t to the left must be shifted in first.
+  for(int i = 0; i < rowLenIn8 * 8; i++)
+  {
+    digitalWriteFast(serialShiftOut, bitRead(img[startByte + 1], i));
+    digitalWriteFast(doShift, HIGH);
+    //Wait
+    digitalWriteFast(doShift, LOW);
+  }
 
   for(int i = 0; i < rowLenIn8 * 8; i++)
   {

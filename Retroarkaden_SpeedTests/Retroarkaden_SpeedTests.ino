@@ -13,16 +13,16 @@ Decoder is standard high, so it will have to be on the negative side of the dot 
 #define serialShiftOut 4
 
 
-const uint8_t rowLen = 16;
-const uint8_t colLen = 24;
-bool img[rowLen * colLen] = {};
+const uint8_t rowLenIn8 = 1;//8 leds/row/matrix
+const uint8_t colLen = 8;
+uint8_t img[rowLenIn8 * colLen] = {};
 /*
 Could make the array an array of uint8_t, where one uint8_t is one row of one dot matrix.
 Probably better than one uint16_t, since the processor is an 8 bit processor.
 */
 //5:MSb     8:LSb
-const uint8_t amountOfDecoderPins = 5;
-const uint8_t decoderPins[amountOfDecoderPins] = {5,6,7,8,9};
+const uint8_t amountOfDecoderPins = 3;
+const uint8_t decoderPins[amountOfDecoderPins] = {5,6,7};//,8,9};
 #define activateDecoder 10
 
 
@@ -32,9 +32,9 @@ void setup()
   pinModeFast(doShift, OUTPUT);
   pinModeFast(serialShiftOut, OUTPUT);
   digitalWriteFast(doShift, LOW);
-  for(int i = 0; i < rowLen * colLen; i++)
+  for(int i = 0; i < rowLenIn8 * colLen; i++)
   {
-    img[i] = i % 2;
+    img[i] = 0b0101-0101 << (i % 2);
   }
 
   pinMode(activateDecoder, OUTPUT);
@@ -47,35 +47,12 @@ void setup()
 
 void loop()
 {
-  
-  int time01 = micros();
-  for(int row = 0; row < rowLen; row++)
-  {
-    ShiftInOneRow(row);
-  }
-  int time02 = micros();
-  for(int row = 0; row < rowLen; row++)
-  {
-    for(int i = 0; i < amountOfDecoderPins; i++)
-    {
-      digitalWrite(decoderPins[i], bitRead(row, i));
-    }
-  }
-  int time03 = micros();
   PrintScreen();
-  int time04 = micros();
-  Serial.print(time02 - time01);
-  Serial.println("μs to shift in rows.");
-  Serial.print(time03 - time02);
-  Serial.println("μs to activate rows.");
-  Serial.print(time04 - time03);
-  Serial.println("μs to print screen.");
-  delay(10000);
 }
 
 void PrintScreen()
 {
-  for(int row = 0; row < rowLen; row++)
+  for(int row = 0; row < colLen; row++)
   {
     PrintRow(row);
   }
@@ -96,13 +73,13 @@ void PrintRow(uint8_t row)
 
 void ShiftInOneRow(uint8_t row)
 {
-  //E.g: row = 0, start bit 0. row = 1, start bit 16(16 on first row, from 0 to 15).
+  //E.g: row = 0, start byte 0. row = 1, start byte 1(1 byte on first row).
 
-  int startBit = row * rowLen;
+  int startByte = row * rowLenIn8;
 
-  for(int i = 0; i < colLen; i++)
+  for(int i = 0; i < rowLenIn8 * 8; i++)
   {
-    digitalWriteFast(serialShiftOut, img[startBit + i]);
+    digitalWriteFast(serialShiftOut, bitRead(img[startByte], i));
     digitalWriteFast(doShift, HIGH);
     //Wait
     digitalWriteFast(doShift, LOW);
